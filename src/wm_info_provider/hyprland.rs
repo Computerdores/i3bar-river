@@ -40,7 +40,7 @@ impl HyprlandInfoProvider {
     }
 
     fn get_workspace_name(&self, ws: &IpcWorkspace) -> String {
-        let a = format!("m{}-", ws.monitorID);
+        let a = format!("m{}-", ws.monitorID.unwrap());
         if ws.name.starts_with(&a) {
             return ws.name[a.len()..].into();
         }
@@ -64,7 +64,7 @@ impl WmInfoProvider for HyprlandInfoProvider {
     fn get_tags(&self, output: &Output) -> Vec<Tag> {
         self.workspaces
             .iter()
-            .filter(|ws| ws.monitor == output.name)
+            .filter(|ws| ws.monitor == output.name && ws.monitorID.is_some())
             .map(|ws| Tag {
                 id: ws.id(),
                 name: self.get_workspace_name(ws),
@@ -239,7 +239,7 @@ struct IpcWorkspace {
     r#type: String,
     name: String,
     monitor: String,
-    monitorID: i64,
+    monitorID: Option<i64>, // TODO: can be null
     windows: u32,
     ispersistent: bool,
 }
