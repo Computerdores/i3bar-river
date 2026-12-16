@@ -14,7 +14,7 @@ use crate::utils::read_to_vec;
 pub struct HyprlandInfoProvider {
     ipc: Ipc,
     workspaces: Vec<IpcWorkspace>,
-    active_name: String,
+    active_id: i64,
     always_show_persistent: bool,
 }
 
@@ -24,10 +24,10 @@ impl HyprlandInfoProvider {
         let ipc = Ipc::new(&his)?;
         Some(Self {
             workspaces: ipc.query_sorted_workspaces().ok()?,
-            active_name: ipc
+            active_id: ipc
                 .query_json::<IpcWorkspace>("j/activeworkspace")
                 .ok()?
-                .name,
+                .id(),
             ipc,
             always_show_persistent: config.hyprland.always_show_persistent,
         })
@@ -68,7 +68,7 @@ impl WmInfoProvider for HyprlandInfoProvider {
             .map(|ws| Tag {
                 id: ws.id(),
                 name: self.get_workspace_name(ws),
-                is_focused: ws.name == self.active_name,
+                is_focused: ws.id() == self.active_id,
                 is_active: ws.windows > 0 || (self.always_show_persistent && ws.ispersistent),
                 is_urgent: false,
             })
@@ -93,7 +93,7 @@ impl WmInfoProvider for HyprlandInfoProvider {
                 if let Some(active_i) = self
                     .workspaces
                     .iter()
-                    .position(|ws| ws.monitor == output.name && self.active_name == ws.name)
+                    .position(|ws| ws.monitor == output.name && self.active_id == ws.id())
                 {
                     if btn == PointerBtn::WheelUp {
                         if let Some(prev) = self.workspaces[..active_i]
@@ -127,14 +127,14 @@ fn hyprland_cb(conn: &mut Connection<State>, state: &mut State) -> io::Result<()
                 let (event_type, data) = event.split_once(">>").unwrap();
                 match event_type {
                     "workspace" => {
-                        hyprland.active_name = data.to_owned();
+                        hyprland.active_id = data.parse().expect("workspace id should be parsable to i64");
                         updated = true;
                     }
                     "focusedmon" => {
                         let (_monitor, active_ws) = data.split_once(',').ok_or_else(|| {
                             io::Error::new(io::ErrorKind::InvalidData, "Too few fields in data")
                         })?;
-                        hyprland.active_name = active_ws.to_owned();
+                        hyprland.active_id = active_ws.parse().expect("workspace id should be parsable to i64");
                         updated = true;
                     }
                     "createworkspace" | "openwindow" | "closewindow" | "movewindow"
@@ -246,7 +246,7 @@ struct IpcWorkspace {
 
 impl IpcWorkspace {
     fn id(&self) -> i64 {
-        assert!(self.r#type == "numbered");
+        assert!(self.r#type == "normal");
         self.address.parse().unwrap()
     }
 }
