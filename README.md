@@ -22,13 +22,10 @@ A list of things that are missing (for now):
 
 ### From Source
 
-> ![WARNING]
-> this has not been updated since the hard-fork
-
 External dependencies: `libpango1.0-dev`.
 
 ```
-cargo install --locked i3bar-river
+cargo install --locked i3bar-hyprland
 ```
 
 ## Configuration
