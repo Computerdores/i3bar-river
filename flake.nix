@@ -1,5 +1,5 @@
 {
-  description = "Hyprland-only build of i3bar-river";
+  description = "A port of i3bar for Hyprland.";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -12,15 +12,14 @@
       overlays = [ (import rust-overlay) ];
       pkgs = import nixpkgs { inherit system overlays; };
       cargoToml = builtins.fromTOML (builtins.readFile ./Cargo.toml);
-      buildPackageWith = cargoFlags: suffix: pkgs.rustPlatform.buildRustPackage {
+    in {
+      packages.default = pkgs.rustPlatform.buildRustPackage {
         pname = cargoToml.package.name;
-        version = cargoToml.package.version + suffix;
+        version = cargoToml.package.version;
 
         src = ./.;
 
         cargoLock.lockFile = ./Cargo.lock;
-
-        cargoBuildFlags = cargoFlags;
 
         nativeBuildInputs = [ pkgs.pkg-config ];
         buildInputs = [ pkgs.pango ];
@@ -31,14 +30,8 @@
           description = cargoToml.package.description;
           homepage = cargoToml.package.repository;
           license = licenses.gpl3Only;
-          mainProgram = "i3bar-river";
+          mainProgram = cargoToml.package.name;
         };
-      };
-      buildForWM = wm: buildPackageWith [ "--no-default-features" ("--features="+wm) ] ("-" + wm);
-      wms = [ "river" "niri" "hyprland" ];
-    in {
-      packages = (builtins.listToAttrs (map (wm: { name = wm; value = buildForWM wm; }) wms)) // {
-        default = buildPackageWith [] "";
       };
 
       devShells.default = with pkgs; mkShell {

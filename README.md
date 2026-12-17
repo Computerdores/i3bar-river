@@ -1,9 +1,8 @@
-# i3bar-river
+# i3bar-hyprland
 
-This is a port of `i3bar` for wlroots-based window managers.
-Tags/workspaces are implemented for [River](https://codeberg.org/river/river), [Hyprland](https://github.com/hyprwm/Hyprland) and [Niri](https://github.com/YaLTeR/niri).
-Forked from [MaxVerevkin/i3bar-river](https://github.com/MaxVerevkin/i3bar-river).
-I actively use this fork in my Hyprland setup, but it isn't tested on River or Niri.
+This is a port of `i3bar` for Hyprland.
+This project was hard-forked from [MaxVerevkin/i3bar-river](https://github.com/MaxVerevkin/i3bar-river).
+I have since dropped the support for other window managers, since I only use it on Hyprland.
 
 ## i3bar compatibility
 
@@ -18,10 +17,13 @@ A list of things that are missing (for now):
 
 - `short_text` switching is "progressive" (see https://github.com/i3/i3/issues/4113)
 - Support for rounded corners
-- Show/hide with `pkill -SIGUSR1 i3bar-river`
-- hyprland: if workspaces are prefixed with `m{monitor id}-` (e.g. `m0-1`) then this prefix will not be shown (e.g. `1`). This enables having the same workspace name on multiple monitors.
+- Show/hide with `pkill -SIGUSR1 i3bar-hyprland`
+- if workspaces are prefixed with `m{monitor id}-` (e.g. `m0-1`) then this prefix will not be shown (e.g. `1`). This enables having the same workspace name on multiple monitors.
 
 ### From Source
+
+> ![WARNING]
+> this has not been updated since the hard-fork
 
 External dependencies: `libpango1.0-dev`.
 
@@ -31,13 +33,13 @@ cargo install --locked i3bar-river
 
 ## Configuration
 
-Add this to the end of your river init script:
+Add this to your `hyprland.lua`:
 
 ```
-riverctl spawn i3bar-river
+hl.exec_cmd("i3bar-hyprland")
 ```
 
-The configuration file should be stored in `$XDG_CONFIG_HOME/i3bar-river/config.toml` or `~/.config/i3bar-river/config.toml`.
+The configuration file should be stored in `$XDG_CONFIG_HOME/i3bar-hyprland/config.toml` (default value of `XDG_CONFIG_HOME` is `~/.config`).
 
 The default configuration (every parameter is optional):
 
@@ -85,10 +87,7 @@ show_mode = true
 start_hidden = false # whether the bar is initially in the 'hidden' state
 
 # WM-specific options
-[wm.river]
-max_tag = 9 # Show only the first nine tags
-
-[wm.hyprland]
+[hyprland]
 always_show_persistent = true # whether to always show persistent workspaces, even if they are empty
 
 # Per output overrides
@@ -108,7 +107,7 @@ to implement, for example, buttons.
 
 _Short text management and corner rounding are performed on per-logical-block basis._
 
-`i3bar-river` defines a logical block as a continuous series of "json blocks" with the same `name`.
+`i3bar-hyprland` defines a logical block as a continuous series of "json blocks" with the same `name`.
 Also, only the last "json block" is allowed to have a non zero (or absent) `separator_block_width`,
 all the other "json blocks" should explicitly set it to zero. If you think this definition is not
 the best one, feel free to open a new github issue.
@@ -123,7 +122,7 @@ Sometimes `pango` lives a gap between "powerline separators" and the blocks (see
 
 ![Native separators demo](../assets/native_demo.png?raw=true)
 
-`i3bar-river`
+`i3bar-hyprland`
 
 ```toml
 font = "JetBrainsMono Nerd Font 10"
@@ -148,7 +147,7 @@ critical_fg = "#fb4934"
 
 ![Powerline separators demo](../assets/powerline_demo.png?raw=true)
 
-`i3bar-river`
+`i3bar-hyprland`
 
 ```toml
 font = "JetBrainsMono Nerd Font 10"
@@ -167,7 +166,7 @@ theme = "slick"
 
 ![Rounded corners demo](../assets/rounded_corners_demo.png?raw=true)
 
-`i3bar-river`
+`i3bar-hyprland`
 
 ```toml
 font = "JetBrainsMono Nerd Font 10"

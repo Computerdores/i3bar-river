@@ -1,20 +1,23 @@
 use pangocairo::cairo;
 
+use wayrs_client::protocol::{WlCallback, WlSeat, WlSurface, wl_shm};
 use wayrs_client::{Connection, EventCtx};
+use wayrs_protocols::fractional_scale_v1::{WpFractionalScaleV1, wp_fractional_scale_v1};
+use wayrs_protocols::viewporter::WpViewport;
+use wayrs_protocols::wlr_layer_shell_unstable_v1::{ZwlrLayerSurfaceV1, zwlr_layer_surface_v1};
 use wayrs_utils::shm_alloc::BufferSpec;
 
 use crate::blocks_cache::ComputedBlock;
 use crate::button_manager::ButtonManager;
 use crate::color::Color;
 use crate::config::{Config, Position};
+use crate::hyprland::Tag;
 use crate::i3bar_protocol;
 use crate::output::Output;
 use crate::pointer_btn::PointerBtn;
-use crate::protocol::*;
 use crate::shared_state::SharedState;
 use crate::state::State;
 use crate::text::{self, ComputedText, RenderOptions};
-use crate::wm_info_provider::Tag;
 
 pub struct Bar {
     pub output: Output,
@@ -58,7 +61,7 @@ impl Bar {
             surface,
             Some(output.wl),
             state.shared_state.config.layer.into(),
-            c"i3bar-river".into(),
+            c"i3bar-hyprland".into(),
             layer_surface_cb,
         );
 
@@ -100,16 +103,6 @@ impl Bar {
         self.tags = tags;
         self.tags_btns.clear();
         self.tags_computed.clear();
-    }
-
-    pub fn set_layout_name(&mut self, layout_name: Option<String>) {
-        self.layout_name = layout_name;
-        self.layout_name_computed = None;
-    }
-
-    pub fn set_mode_name(&mut self, mode_name: Option<String>) {
-        self.mode_name = mode_name;
-        self.mode_computed = None;
     }
 
     pub fn click(

@@ -1,8 +1,14 @@
 use crate::blocks_cache::BlocksCache;
 use crate::event_loop::EventLoop;
+use crate::hyprland::HyprlandInfoProvider;
 use crate::output::{Output, PendingOutput};
-use crate::protocol::*;
-use crate::wm_info_provider;
+
+use wayrs_client::protocol::{
+    WlCompositor, WlOutput, WlPointer, WlSeat, WlSurface, wl_pointer, wl_registry,
+};
+use wayrs_protocols::fractional_scale_v1::WpFractionalScaleManagerV1;
+use wayrs_protocols::viewporter::WpViewporter;
+use wayrs_protocols::wlr_layer_shell_unstable_v1::ZwlrLayerShellV1;
 
 use std::fmt::Display;
 use std::os::unix::io::{AsRawFd, RawFd};
@@ -80,7 +86,8 @@ impl State {
             .map_err(|e| error = Err(e.into()))
             .ok();
 
-        let wm_info_provider = wm_info_provider::bind(conn, &config.wm);
+        let wm_info_provider =
+            HyprlandInfoProvider::new(&config.hyprland).expect("Couldn't parse wm config");
         wm_info_provider.register(event_loop);
 
         let mut this = Self {
@@ -155,8 +162,6 @@ impl State {
             return;
         }
 
-        self.shared_state.wm_info_provider.new_ouput(conn, &output);
-
         let mut bar = Bar::new(conn, self, output);
 
         bar.set_tags(self.shared_state.wm_info_provider.get_tags(&bar.output));
@@ -170,9 +175,6 @@ impl State {
 
     pub fn drop_bar(&mut self, conn: &mut Connection<Self>, bar_index: usize) {
         let bar = self.bars.swap_remove(bar_index);
-        self.shared_state
-            .wm_info_provider
-            .output_removed(conn, &bar.output);
         bar.destroy(conn);
     }
 
@@ -210,20 +212,6 @@ impl State {
     pub fn tags_updated(&mut self, conn: &mut Connection<Self>, output: Option<WlOutput>) {
         self.for_each_bar(output, |bar, ss| {
             bar.set_tags(ss.wm_info_provider.get_tags(&bar.output));
-            bar.frame(conn, ss);
-        });
-    }
-
-    pub fn layout_name_updated(&mut self, conn: &mut Connection<Self>, output: Option<WlOutput>) {
-        self.for_each_bar(output, |bar, ss| {
-            bar.set_layout_name(ss.wm_info_provider.get_layout_name(&bar.output));
-            bar.frame(conn, ss);
-        });
-    }
-
-    pub fn mode_name_updated(&mut self, conn: &mut Connection<Self>, output: Option<WlOutput>) {
-        self.for_each_bar(output, |bar, ss| {
-            bar.set_mode_name(ss.wm_info_provider.get_mode_name(&bar.output));
             bar.frame(conn, ss);
         });
     }

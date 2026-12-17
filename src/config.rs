@@ -1,5 +1,4 @@
 use crate::color::Color;
-use crate::protocol::{zwlr_layer_shell_v1, zwlr_layer_surface_v1};
 use anyhow::{Context, Result};
 use pangocairo::pango::FontDescription;
 use serde::{Deserialize, de};
@@ -8,6 +7,7 @@ use std::fs::read_to_string;
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::{env, fmt};
+use wayrs_protocols::wlr_layer_shell_unstable_v1::{zwlr_layer_shell_v1, zwlr_layer_surface_v1};
 
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields, default)]
@@ -50,7 +50,7 @@ pub struct Config {
     pub show_mode: bool,
     pub start_hidden: bool,
     // wm-specific
-    pub wm: WmConfig,
+    pub hyprland: HyprlandConfig,
     // overrides
     pub output: HashMap<String, OutputOverrides>,
 }
@@ -96,7 +96,7 @@ impl Default for Config {
             show_mode: true,
             start_hidden: false,
 
-            wm: WmConfig::default(),
+            hyprland: HyprlandConfig::default(),
 
             output: HashMap::new(),
         }
@@ -144,7 +144,7 @@ fn config_dir() -> Option<PathBuf> {
 
 fn config_path() -> Option<PathBuf> {
     let mut path = config_dir()?;
-    path.push("i3bar-river");
+    path.push("i3bar-hyprland");
     path.push("config.toml");
     path.exists().then_some(path)
 }
@@ -182,25 +182,6 @@ impl From<Layer> for zwlr_layer_shell_v1::Layer {
             Layer::Top => Self::Top,
             Layer::Overlay => Self::Overlay,
         }
-    }
-}
-
-#[derive(Debug, Deserialize, Default)]
-#[serde(deny_unknown_fields, default)]
-pub struct WmConfig {
-    pub river: RiverConfig,
-    pub hyprland: HyprlandConfig,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields, default)]
-pub struct RiverConfig {
-    pub max_tag: u8,
-}
-
-impl Default for RiverConfig {
-    fn default() -> Self {
-        Self { max_tag: 9 }
     }
 }
 

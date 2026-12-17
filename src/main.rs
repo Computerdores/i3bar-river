@@ -7,23 +7,22 @@ mod button_manager;
 mod color;
 mod config;
 mod event_loop;
+mod hyprland;
 mod i3bar_protocol;
 mod output;
 mod pointer_btn;
-mod protocol;
 mod shared_state;
 mod state;
 mod status_cmd;
 mod text;
 mod utils;
-mod wm_info_provider;
 
 use std::io::{self, ErrorKind, Read};
 use std::os::fd::AsRawFd;
 use std::path::PathBuf;
 
 use clap::Parser;
-use signal_hook::consts::*;
+use signal_hook::consts::SIGUSR1;
 use wayrs_client::{Connection, IoMode};
 
 use event_loop::EventLoop;

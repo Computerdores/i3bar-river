@@ -6,10 +6,25 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 
 use serde::de::DeserializeOwned;
+use wayrs_client::Connection;
+use wayrs_client::protocol::WlSeat;
 
-use super::*;
+use crate::config::HyprlandConfig;
 use crate::event_loop;
+use crate::event_loop::EventLoop;
+use crate::output::Output;
+use crate::pointer_btn::PointerBtn;
+use crate::state::State;
 use crate::utils::read_to_vec;
+
+#[derive(Debug)]
+pub struct Tag {
+    pub id: i64,
+    pub name: String,
+    pub is_focused: bool,
+    pub is_active: bool,
+    pub is_urgent: bool,
+}
 
 pub struct HyprlandInfoProvider {
     ipc: Ipc,
@@ -19,7 +34,7 @@ pub struct HyprlandInfoProvider {
 }
 
 impl HyprlandInfoProvider {
-    pub fn new(config: &WmConfig) -> Option<Self> {
+    pub fn new(config: &HyprlandConfig) -> Option<Self> {
         let his = std::env::var("HYPRLAND_INSTANCE_SIGNATURE").ok()?;
         let ipc = Ipc::new(&his)?;
         Some(Self {
@@ -29,7 +44,7 @@ impl HyprlandInfoProvider {
                 .ok()?
                 .id(),
             ipc,
-            always_show_persistent: config.hyprland.always_show_persistent,
+            always_show_persistent: config.always_show_persistent,
         })
     }
 
@@ -48,8 +63,8 @@ impl HyprlandInfoProvider {
     }
 }
 
-impl WmInfoProvider for HyprlandInfoProvider {
-    fn register(&self, event_loop: &mut EventLoop) {
+impl HyprlandInfoProvider {
+    pub fn register(&self, event_loop: &mut EventLoop) {
         event_loop.register_with_fd(self.ipc.sock2.as_raw_fd(), |ctx| {
             match hyprland_cb(ctx.conn, ctx.state) {
                 Ok(()) => Ok(event_loop::Action::Keep),
@@ -61,7 +76,7 @@ impl WmInfoProvider for HyprlandInfoProvider {
         });
     }
 
-    fn get_tags(&self, output: &Output) -> Vec<Tag> {
+    pub fn get_tags(&self, output: &Output) -> Vec<Tag> {
         self.workspaces
             .iter()
             .filter(|ws| ws.monitor == output.name && ws.monitorID.is_some())
@@ -75,7 +90,7 @@ impl WmInfoProvider for HyprlandInfoProvider {
             .collect()
     }
 
-    fn click_on_tag(
+    pub fn click_on_tag(
         &mut self,
         _: &mut Connection<State>,
         output: &Output,
@@ -119,7 +134,7 @@ impl WmInfoProvider for HyprlandInfoProvider {
 }
 
 fn hyprland_cb(conn: &mut Connection<State>, state: &mut State) -> io::Result<()> {
-    let hyprland = state.shared_state.get_hyprland().unwrap();
+    let hyprland = &mut state.shared_state.wm_info_provider;
     let mut updated = false;
     loop {
         match hyprland.ipc.next_event() {
@@ -127,14 +142,18 @@ fn hyprland_cb(conn: &mut Connection<State>, state: &mut State) -> io::Result<()
                 let (event_type, data) = event.split_once(">>").unwrap();
                 match event_type {
                     "workspace" => {
-                        hyprland.active_id = data.parse().expect("workspace id should be parsable to i64");
+                        hyprland.active_id = data
+                            .parse()
+                            .expect("workspace id should be parsable to i64");
                         updated = true;
                     }
                     "focusedmon" => {
                         let (_monitor, active_ws) = data.split_once(',').ok_or_else(|| {
                             io::Error::new(io::ErrorKind::InvalidData, "Too few fields in data")
                         })?;
-                        hyprland.active_id = active_ws.parse().expect("workspace id should be parsable to i64");
+                        hyprland.active_id = active_ws
+                            .parse()
+                            .expect("workspace id should be parsable to i64");
                         updated = true;
                     }
                     "createworkspace" | "openwindow" | "closewindow" | "movewindow"
